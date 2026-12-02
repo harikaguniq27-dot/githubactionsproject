@@ -3,7 +3,7 @@ name: Java CI/CD Pipeline to Tomcat
 
 on:
   push:
-    branches: [ main ]  # Trigger on push to main branch
+    branches: [ main ]
 
 jobs:
 
@@ -49,14 +49,19 @@ jobs:
 
       # 6. Deploy WAR via Tomcat Manager
       - name: Deploy to Tomcat
+        env:
+          TOMCAT_HOST: ${{ secrets.TOMCAT_HOST }}
+          TOMCAT_USER: ${{ secrets.TOMCAT_USER }}
+          TOMCAT_PASSWORD: ${{ secrets.TOMCAT_PASSWORD }}
         run: |
           WAR_FILE=$(ls *.war)
           echo "Deploying $WAR_FILE to Tomcat..."
 
-          curl -v --upload-file "$WAR_FILE" \
-          "http://${{ secrets.TOMCAT_USER }}:${{ secrets.TOMCAT_PASSWORD }}@${{ secrets.TOMCAT_HOST }}/manager/text/deploy?path=/myapp&update=true"
+          curl -v -u "$TOMCAT_USER:$TOMCAT_PASSWORD" \
+          --upload-file "$WAR_FILE" \
+          "http://$TOMCAT_HOST:8080/manager/text/deploy?path=/myapp&update=true"
 
       # 7. Verify deployment
       - name: Verify deployment
         run: |
-          curl -I http://${{ secrets.TOMCAT_HOST }}/myapp
+          curl -fI "http://${{ secrets.TOMCAT_HOST }}:8080/myapp"
